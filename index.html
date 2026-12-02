@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>THE LAST SHIFT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="THE LAST SHIFT - a first-person 3D horror game. One night. One gas station. Something is wrong with the customers.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Last Shift">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- screen effects -->
+<div id="fx-vignette" class="fx"></div>
+<div id="fx-grain" class="fx"></div>
+<div id="fx-flash" class="fx"></div>
+<div id="fx-fade" class="fx"></div>
+<div id="fx-scare" class="fx"><div id="scareFace"></div></div>
+
+<!-- loading -->
+<div id="loading" class="screen">
+  <div class="load-title">THE LAST SHIFT</div>
+  <div class="load-bar"><i id="loadbar"></i></div>
+  <div id="loadtxt" class="load-txt">Starting up...</div>
+</div>
+
+<!-- main menu -->
+<div id="menu" class="screen hidden">
+  <div class="menu-bg"></div>
+  <div class="menu-inner">
+    <div class="menu-sub">MILE 41 GAS &amp; GO &middot; ROUTE 9</div>
+    <h1 class="title">THE LAST<br>SHIFT</h1>
+    <div class="menu-btns">
+      <button id="btnContinue" class="btn big">Continue</button>
+      <button id="btnNew" class="btn big">New Game</button>
+      <button id="btnSettings" class="btn">Settings</button>
+      <button id="btnHow" class="btn">How to Play</button>
+      <button id="btnEndings" class="btn">Endings <span id="endCount"></span></button>
+    </div>
+    <div class="menu-foot" id="menuFoot">Best played in landscape with headphones.</div>
+  </div>
+</div>
+
+<!-- settings -->
+<div id="settings" class="screen panel-screen hidden">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label>Volume <input type="range" id="setVol" min="0" max="100" value="80"></label>
+    <label>Look sensitivity <input type="range" id="setSens" min="20" max="200" value="100"></label>
+    <label>Brightness <input type="range" id="setBright" min="50" max="220" value="120"></label>
+    <label>Graphics
+      <select id="setQual">
+        <option value="auto">Auto</option>
+        <option value="low">Low (fastest)</option>
+        <option value="med">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="setInvert"> Invert look Y</label>
+    <label class="chk"><input type="checkbox" id="setBob" checked> Head bob</label>
+    <label class="chk"><input type="checkbox" id="setLeft"> Left-handed layout</label>
+    <label class="chk"><input type="checkbox" id="setShake" checked> Screen shake &amp; flashes</label>
+    <div class="row">
+      <button id="btnResetSave" class="btn small danger">Erase save data</button>
+      <button id="btnSettingsBack" class="btn">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- how to play -->
+<div id="how" class="screen panel-screen hidden">
+  <div class="panel wide">
+    <h2>How to Play</h2>
+    <div class="howgrid">
+      <div><b>Move</b><br>Left thumb joystick (or WASD).</div>
+      <div><b>Look</b><br>Drag on the right side of the screen (or mouse).</div>
+      <div><b>Use</b><br>Tap the <span class="kbd">USE</span> button while the prompt shows, or tap the object itself (E on keyboard).</div>
+      <div><b>Flashlight</b><br>Tap the torch button (F).</div>
+      <div><b>Journal</b><br>Tasks, clues and notes (Tab).</div>
+      <div><b>Pause</b><br>Top corner button (Esc).</div>
+    </div>
+    <p class="howtxt">Work your shift: restock, mop, brew coffee, serve customers at the register, answer the phone, check the cameras on the counter monitor. Not everyone who walks in is a customer. Your choices decide how the night ends. The game saves automatically.</p>
+    <div class="row"><button id="btnHowBack" class="btn">Back</button></div>
+  </div>
+</div>
+
+<!-- endings archive -->
+<div id="endings" class="screen panel-screen hidden">
+  <div class="panel wide">
+    <h2>Endings</h2>
+    <div id="endList" class="endlist"></div>
+    <div class="row"><button id="btnEndBack" class="btn">Back</button></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudTop">
+    <button id="btnPause" class="hudbtn" aria-label="Pause">&#10074;&#10074;</button>
+    <div id="clockBox"><div id="clock">11:00 PM</div><div id="dayLine">Nov 14</div></div>
+    <div id="battery"><i id="batFill"></i></div>
+  </div>
+  <div id="objective"></div>
+  <div id="holding" class="hidden"></div>
+  <div id="cross"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="subtitle" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="holdring" class="hidden"><i></i></div>
+</div>
+
+<!-- touch controls -->
+<div id="touch" class="hidden">
+  <div id="lookzone"></div>
+  <div id="joy"><div id="joyBase"></div><div id="joyKnob"></div></div>
+  <button id="btnUse" class="tbtn">USE</button>
+  <button id="btnFlash" class="tbtn small" aria-label="Flashlight">&#128294;</button>
+  <button id="btnJournal" class="tbtn small" aria-label="Journal">&#128214;</button>
+  <button id="btnRun" class="tbtn small" aria-label="Run">&#9193;</button>
+</div>
+
+<!-- dialogue -->
+<div id="dialogue" class="hidden">
+  <div id="dlgName"></div>
+  <div id="dlgText"></div>
+  <div id="dlgChoices"></div>
+  <div id="dlgHint">tap to continue</div>
+</div>
+
+<!-- POS terminal -->
+<div id="pos" class="screen overlay hidden"><div class="device pos">
+  <div class="dev-head"><span>MILE 41 &middot; POS-2000</span><button id="posClose" class="x">&times;</button></div>
+  <div class="pos-body">
+    <div class="pos-col">
+      <h3>Pumps</h3>
+      <div id="posPumps"></div>
+      <h3>Restroom</h3>
+      <button id="posKey" class="pbtn">Restroom key</button>
+    </div>
+    <div class="pos-col">
+      <h3 id="posCustomerH">Customer</h3>
+      <div id="posOrder" class="posorder">No customer at the counter.</div>
+      <div id="posItems" class="positems"></div>
+      <div id="posTotal" class="postotal">TOTAL $0.00</div>
+      <div class="row"><button id="posClear" class="pbtn">Clear</button><button id="posPay" class="pbtn go">Complete sale</button></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- office PC -->
+<div id="pc" class="screen overlay hidden"><div class="device pc">
+  <div class="dev-head"><span id="pcTitle">SHIFTWORKS TERMINAL</span><button id="pcClose" class="x">&times;</button></div>
+  <div id="pcBody" class="pc-body"></div>
+</div></div>
+
+<!-- CCTV -->
+<div id="cctv" class="screen overlay hidden">
+  <div id="cctvTop"><span id="camName">CAM 1</span><span id="camTime">00:00:00</span><span class="rec"><i></i>REC</span></div>
+  <div id="cctvScan"></div>
+  <div id="cctvBtns"></div>
+  <button id="cctvClose" class="x big-x">EXIT</button>
+</div>
+
+<!-- reader (notes, clippings) -->
+<div id="reader" class="screen overlay hidden"><div id="readerPaper" class="paper">
+  <div id="readerTitle"></div><div id="readerBody"></div>
+  <button id="readerClose" class="btn small">Close</button>
+</div></div>
+
+<!-- safe keypad -->
+<div id="safe" class="screen overlay hidden"><div class="device safe">
+  <div class="dev-head"><span>MOSLER SAFE</span><button id="safeClose" class="x">&times;</button></div>
+  <div id="safeDisp" class="safedisp">----</div>
+  <div id="safePad" class="safepad"></div>
+</div></div>
+
+<!-- journal -->
+<div id="journal" class="screen panel-screen hidden"><div class="panel wide">
+  <h2>Journal</h2>
+  <div class="tabs"><button class="tab on" data-tab="tasks">Tasks</button><button class="tab" data-tab="clues">Clues</button><button class="tab" data-tab="notes">Notes</button></div>
+  <div id="journalBody" class="jbody"></div>
+  <div class="row"><button id="journalClose" class="btn">Close</button></div>
+</div></div>
+
+<!-- pause -->
+<div id="pause" class="screen panel-screen hidden"><div class="panel">
+  <h2>Paused</h2>
+  <button id="pResume" class="btn big">Resume</button>
+  <button id="pJournal" class="btn">Journal</button>
+  <button id="pSave" class="btn">Save game</button>
+  <button id="pSettings" class="btn">Settings</button>
+  <button id="pMenu" class="btn danger">Quit to menu</button>
+  <div id="pauseMsg" class="pausemsg"></div>
+</div></div>
+
+<!-- confirm -->
+<div id="confirm" class="screen panel-screen hidden"><div class="panel">
+  <h2 id="confirmTitle">Sure?</h2>
+  <p id="confirmText"></p>
+  <div class="row"><button id="confirmNo" class="btn">Cancel</button><button id="confirmYes" class="btn danger">Yes</button></div>
+</div></div>
+
+<!-- ending -->
+<div id="ending" class="screen hidden">
+  <div id="endText"></div>
+  <div id="endTitle" class="hidden"></div>
+  <div id="endSub" class="hidden"></div>
+  <div id="endBtns" class="hidden">
+    <button id="endRetry" class="btn">Retry from last save</button>
+    <button id="endMenu" class="btn">Main menu</button>
+  </div>
+</div>
+
+<div id="rotate" class="hidden"><div>Turn your phone sideways for the best view</div><button id="rotateOk" class="btn small">Play anyway</button></div>
+<div id="errbar" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
